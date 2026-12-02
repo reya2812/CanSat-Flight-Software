@@ -28,6 +28,37 @@ WHO_AM_I = {0x68: "MPU-6050", 0x70: "MPU-6500", 0x71: "MPU-9250", 0x73: "MPU-925
 TEMP_COEFF = {0x68: (340.0, 36.53), 0x70: (333.87, 21.0), 0x71: (333.87, 21.0), 0x73: (333.87, 21.0)}
 
 
+# ---- calibration (measured by esp32/tools/imu_calibrate.py; never invented) ----
+# Corrects ONLY what a two-position test can measure: z-axis accelerometer
+# offset and scale (flat / upside down) and the gyro bias on all three axes.
+# x/y accelerometer errors need a six-position test and are not corrected.
+CAL_FILE = "imu_cal.py"     # on the board: CAL = {...}
+CAL_LIMITS = {"accel_z_offset_g": 0.3, "accel_z_scale_dev": 0.1, "gyro_bias_dps": 10.0}  # sanity bounds [BENCH DEFAULT]
+
+
+def parse_cal(obj):
+    """Validate a calibration dict. Returns (cal, None) or (None, reason)."""
+    try:
+        if obj.get("version") != 1:
+            return None, "unsupported calibration version %r" % obj.get("version")
+        off = float(obj["accel_z_offset_g"])
+        scale = float(obj["accel_z_scale"])
+        bias = [float(b) for b in obj["gyro_bias_dps"]]
+        who = int(obj["who_am_i"])
+    except Exception as e:
+        return None, "calibration file malformed (%r)" % (e,)
+    if len(bias) != 3:
+        return None, "gyro_bias_dps must have 3 values"
+    if abs(off) > CAL_LIMITS["accel_z_offset_g"]:
+        return None, "accel z offset %.3f g outside +-%.1f g" % (off, CAL_LIMITS["accel_z_offset_g"])
+    if abs(scale - 1.0) > CAL_LIMITS["accel_z_scale_dev"]:
+        return None, "accel z scale %.3f outside 1 +- %.1f" % (scale, CAL_LIMITS["accel_z_scale_dev"])
+    if any(abs(b) > CAL_LIMITS["gyro_bias_dps"] for b in bias):
+        return None, "gyro bias outside +-%.0f dps" % CAL_LIMITS["gyro_bias_dps"]
+    return {"accel_z_offset_g": off, "accel_z_scale": scale, "gyro_bias_dps": bias, "who_am_i": who,
+            "date": obj.get("date", "?")}, None
+
+
 def s16(v):
     return v - 0x10000 if v & 0x8000 else v
 
@@ -50,9 +81,12 @@ class ImuReading:
 class MpuImu:
     kind = "imu"
 
-    def __init__(self, i2c, addr):
+    def __init__(self, i2c, addr, cal=None):
         self.i2c = i2c
         self.addr = addr
+        self.cal_given = cal          # validated dict from parse_cal(), or None
+        self.cal = None               # active only after begin() confirms the same chip type
+        self.cal_note = "none"
         self.who = None
         self.chip = None
         self.accel_fs_g = None
@@ -82,6 +116,14 @@ class MpuImu:
         self.gyro_fs_dps = 250 << gfs     # 250/500/1000/2000 dps
         self._acc_lsb = 16384.0 / (1 << afs)
         self._gyr_lsb = 131.0 / (1 << gfs)
+        self.cal = None
+        if self.cal_given is not None:
+            if self.cal_given["who_am_i"] == self.who:
+                self.cal = self.cal_given
+                self.cal_note = "applied (measured %s)" % self.cal["date"]
+            else:
+                self.cal_note = ("IGNORED: made on WHO_AM_I 0x%02X, this chip is 0x%02X"
+                                 % (self.cal_given["who_am_i"], self.who))
         self.status = P.ST_NOT_READY
         self.error = ""
         return True
@@ -104,6 +146,11 @@ class MpuImu:
             return r
         r.ax_g, r.ay_g, r.az_g = (raw[i] / self._acc_lsb for i in (0, 1, 2))
         r.gx_dps, r.gy_dps, r.gz_dps = (raw[i] / self._gyr_lsb for i in (4, 5, 6))
+        if self.cal is not None:
+            c = self.cal
+            r.az_g = (r.az_g - c["accel_z_offset_g"]) / c["accel_z_scale"]
+            b = c["gyro_bias_dps"]
+            r.gx_dps, r.gy_dps, r.gz_dps = r.gx_dps - b[0], r.gy_dps - b[1], r.gz_dps - b[2]
         r.saturated = any(raw[i] in (32767, -32768) for i in (0, 1, 2))
         sens, off = TEMP_COEFF[self.who]
         r.temp_c = raw[3] / sens + off

@@ -54,8 +54,8 @@ SD_MOUNT_POINT = "/sd"
 # Leave False until the SD module's supply and logic-level compatibility with
 # 3.3 V is confirmed. While False the SD test prints SKIP and touches nothing.
 SD_SUPPLY_CONFIRMED = False
-# User-reported hardware: GY-91 (may contain a BMP280) + one standalone BMP280.
-EXPECTED_BMP280_COUNT = 2
+# Only the GY-91's on-board BMP280 is used (D-025, 2026-12-03; standalone module removed).
+EXPECTED_BMP280_COUNT = 1
 
 # ---------------------------------------------------------------------------
 # Datasheet constants [ASSUMPTION, recalled - verify against the datasheets]

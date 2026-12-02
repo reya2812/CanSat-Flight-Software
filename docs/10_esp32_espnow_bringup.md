@@ -32,8 +32,8 @@ Every command below runs from the **repository root**.
 
 | Role | Port (this laptop) | MAC | Chip | How confirmed |
 |---|---|---|---|---|
-| **FLIGHT** (wired to all sensors) | `/dev/cu.usbserial-0001` | `4c:c3:82:ec:c9:d8` | ESP32-D0WD-V3 rev v3.1 | `esptool read-mac` + user's physical identification |
-| **GROUND** (laptop only) | `/dev/cu.usbserial-5` | `70:4b:ca:02:ce:30` | ESP32-D0WD-V3 rev v3.1 | same |
+| **FLIGHT** (roles swapped by the user 2026-11-28) | varies | `70:4b:ca:02:ce:30` | ESP32-D0WD-V3 rev v3.1 | `esptool read-mac` + user's physical identification |
+| **GROUND** (was FLIGHT until 2026-11-28) | varies | `4c:c3:82:ec:c9:d8` | ESP32-D0WD-V3 rev v3.1 | same |
 
 Port names can change after replugging; the MAC is the identity. Selected firmware: `ESP32_GENERIC-20260824-v1.29.0.bin` (MicroPython v1.29.0), SHA-256 `e67ad6015a0a504c1fec9aa9bbf589d0432ed28e62546f4f8dd8a147f8bd95f6`, byte-identical to the file on micropython.org (checked 2026-11-24). Not yet flashed.
 
@@ -43,14 +43,14 @@ The pins are **user-reported and unverified** (OD-077). They live in `esp32/conf
 
 | Function | Flight ESP32 GPIO | Device |
 |---|---|---|
-| I2C SDA / SCL | 21 / 22 | GY-91, standalone BMP280, INA219 (one shared bus, 100 kHz) |
+| I2C SDA / SCL | 21 / 22 | GY-91 (IMU + BMP280), INA219 (one shared bus, 100 kHz). Standalone BMP280 not used (D-025) |
 | SD SCK / MISO / MOSI / CS | 18 / 19 / 23 / 5 | SPI micro-SD module |
 | Servo | **none configured** | must stay unpowered or disconnected during all of this work |
 
 Before powering anything:
 1. **SD module supply:** the user's wiring (2026-11-24, D-023) feeds the module's VCC from the ESP32 **VIN (5 V)** pin. That suits only a 5 V-input module (onboard 3.3 V regulator and level shifter); a 3.3 V-only module must not get 5 V. Confirm which type this module is from its documentation or schematic. VIN carries 5 V only while the board is powered from USB or a 5 V source. Until this is confirmed, `SD_SUPPLY_CONFIRMED = False` keeps the software away from the card.
 2. **I2C supply:** every I2C breakout must be powered so that its SDA/SCL pull-ups go to **3.3 V**, not 5 V.
-3. **Two BMP280s:** a BMP280 answers only at 0x76 or 0x77, set by its SDO/address strap. The GY-91's barometer and the standalone breakout must use **different** addresses. Two devices at the same address answer together, the data may be silently corrupted, and software cannot detect it (§6.3).
+3. **One barometer only (D-025, 2026-12-03):** the build uses only the GY-91's BMP280; `EXPECTED_BAROMETERS = 1`. If a second BMP280 is ever added: a BMP280 answers only at 0x76 or 0x77, set by its SDO/address strap. The GY-91's barometer and the standalone breakout must use **different** addresses. Two devices at the same address answer together, the data may be silently corrupted, and software cannot detect it (§6.3).
 4. **INA219:** connect nothing to VIN+/VIN- until a monitored circuit is decided. The software reports no voltage or current until you declare the wiring (§6.4).
 5. **Servo:** disconnected or unpowered. No code in `esp32/` can drive it (enforced by `esp32/tests/test_transport_tools_safety.py`).
 

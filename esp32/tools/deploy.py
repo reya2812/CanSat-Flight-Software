@@ -21,10 +21,10 @@ import tempfile
 
 import esp32tool_common as C
 
-COMMON_LIB = ("cs_util.py", "cs_proto.py", "cs_link.py", "cs_espnow.py")
+COMMON_LIB = ("cs_util.py", "cs_proto.py", "cs_link.py", "cs_espnow.py", "cs_csv.py")
 ROLE_FILES = {
     "flight": {"lib": COMMON_LIB + ("cs_bmp280.py", "cs_mpu.py", "cs_ina219.py", "cs_sd.py", "cs_sensors.py",
-                                    "cs_telemetry.py", "cs_flight.py", "cs_diag.py"),
+                                    "cs_telemetry.py", "cs_flight.py", "cs_diag.py", "cs_preflight.py"),
                "config": ("radio_config.py", "flight_config.py"),
                "apps": ("flight_node.py", "flight_diag.py", "board_info.py"),
                "main": "flight_node.py"},

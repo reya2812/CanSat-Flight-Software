@@ -141,11 +141,11 @@ class Identity(unittest.TestCase):
             U.check_node_identity(U.ROLE_GROUND, None, GROUND_MAC, self.RC)       # never deployed
 
     def test_shipped_radio_config_has_the_confirmed_board_mapping(self):
-        # user-confirmed 2026-11-24: flight = board wired to the sensors
+        # user-confirmed 2026-11-24, roles swapped by the user 2026-11-28 (flight = board on Laptop A)
         import radio_config
         f, g = U.check_role_macs(radio_config.FLIGHT_MAC, radio_config.GROUND_MAC)
-        self.assertEqual(U.format_mac(f), "4c:c3:82:ec:c9:d8")
-        self.assertEqual(U.format_mac(g), "70:4b:ca:02:ce:30")
+        self.assertEqual(U.format_mac(f), "70:4b:ca:02:ce:30")
+        self.assertEqual(U.format_mac(g), "4c:c3:82:ec:c9:d8")
 
     def test_uptime_accumulates_across_tick_wrap(self):
         up = U.Uptime(U.TICKS_PERIOD - 100)
@@ -427,10 +427,13 @@ class SafetyScan(unittest.TestCase):
 
     def test_sd_gate_ships_disabled_and_fsw_off(self):
         import flight_config
-        self.assertIs(flight_config.SD_SUPPLY_CONFIRMED, False)
+        # SD module confirmed as a 5 V-input type by the user on 2026-12-03 (D-026)
+        self.assertIs(flight_config.SD_SUPPLY_CONFIRMED, True)
         self.assertIs(flight_config.RUN_FLIGHT_SOFTWARE, False)
-        self.assertIs(flight_config.INA219_BUS_CONNECTED, False)
-        self.assertIs(flight_config.INA219_SHUNT_CONNECTED, False)
+        # INA219 inputs declared wired by the user on 2026-12-03 (D-024). Read-only sensor:
+        # this only lets its readings be reported as valid.
+        self.assertIs(flight_config.INA219_BUS_CONNECTED, True)
+        self.assertIs(flight_config.INA219_SHUNT_CONNECTED, True)
 
 
 if __name__ == "__main__":

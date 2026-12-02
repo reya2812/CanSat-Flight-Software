@@ -22,3 +22,6 @@ __pycache__/
 
 # Contains personal contact and bank details: keep local, never publish
 references/components_invoice_photo.png
+
+# Wi-Fi and WebREPL passwords for bench wireless upload: keep local, never publish
+esp32/wifi_upload/wifi_secrets.py

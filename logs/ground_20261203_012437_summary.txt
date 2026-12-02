@@ -1,0 +1,11 @@
+Ground station log ground_20261203_012437.csv (/dev/cu.usbserial-0001, 360 s)
+
+marker          dur_s  frames   lost    loss   rssi   min   max max_gap_s
+ALL               0.0       0      0   0.00%      -     -     -      0.00
+loss = gaps in the flight sequence numbers; rssi = dBm as heard by the ground; max_gap_s = longest time between two received frames
+
+events:
+  (none)
+
+last GO/NO-GO: NO-GO
+  link   NO   no telemetry received

@@ -103,6 +103,11 @@ def full_bus():
 def flight_cfg(**over):
     import flight_config
     c = types.SimpleNamespace(**{k: getattr(flight_config, k) for k in dir(flight_config) if k.isupper()})
+    # Test fixtures default to "INA219 inputs NOT wired" (the gated path), whatever
+    # the shipped file says; tests of the wired path pass True explicitly.
+    c.INA219_BUS_CONNECTED = False
+    c.INA219_SHUNT_CONNECTED = False
+    c.SD_SUPPLY_CONFIRMED = False          # fixtures: card untouched unless a test enables it
     for k, v in over.items():
         setattr(c, k, v)
     return c

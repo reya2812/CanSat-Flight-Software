@@ -5,7 +5,9 @@ import contextlib
 import io
 import os
 import runpy
+import shutil
 import sys
+import tempfile
 import types
 import unittest
 
@@ -87,10 +89,15 @@ class AppSmoke(unittest.TestCase):
         sys.modules.update(mods)
         cs_util.sleep_ms = sleep_ms
         out = io.StringIO()
+        cwd = os.getcwd()
+        tmp = tempfile.mkdtemp()      # apps write files relative to cwd (last_preflight.txt): keep them out of the repo
         try:
+            os.chdir(tmp)
             with contextlib.redirect_stdout(out):
                 runpy.run_path(os.path.join(APPS, name), run_name="__main__")
         finally:
+            os.chdir(cwd)
+            shutil.rmtree(tmp, ignore_errors=True)
             cs_util.sleep_ms = orig_sleep
             for k, v in saved.items():
                 if v is None:

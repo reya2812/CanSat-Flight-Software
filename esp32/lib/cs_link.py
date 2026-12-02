@@ -315,6 +315,8 @@ class GroundLink:
             except Exception:
                 rssi = None
             self.last_rssi = rssi
+            t.gs_rssi = rssi                 # ground-side view of this frame (for logging)
+            t.gs_uptime_ms = uptime_ms
             if self._classify(t):
                 self.last = t
                 out.append(t)

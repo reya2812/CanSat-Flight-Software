@@ -226,10 +226,18 @@ class DiagTest(unittest.TestCase):
         self.assertEqual(self.status(rep, "BMP280 @0x77"), ["FAIL"])
 
     # ---- duplicate addresses ----
+    def test_one_bmp280_is_expected_now(self):
+        bus = full_bus()
+        del bus[0x77]
+        rep, _ = self.run_diag(self.load(FakeI2C(bus)))       # D-025: only the GY-91's BMP280
+        self.assertEqual(self.status(rep, "BMP280 duplicates"), [])
+
     def test_single_bmp280_warns_about_possible_shared_address(self):
         bus = full_bus()
         del bus[0x77]
-        rep, text = self.run_diag(self.load(FakeI2C(bus)))
+        diag = self.load(FakeI2C(bus))
+        diag.EXPECTED_BMP280_COUNT = 2                         # if a second BMP280 were expected
+        rep, text = self.run_diag(diag)
         self.assertEqual(self.status(rep, "BMP280 duplicates"), ["WARN"])
         self.assertIn("cannot be addressed independently", text)
         self.assertIn("CANNOT tell two devices at one address apart", text)

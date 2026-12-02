@@ -8,7 +8,7 @@
 #
 # No servo, buzzer, switch or other OUTPUT pin is configured here, on purpose.
 
-# ---- shared I2C bus: GY-91, standalone BMP280, INA219 ----  [USER] unverified
+# ---- shared I2C bus: GY-91 (IMU + BMP280), INA219 ----  [USER] unverified
 I2C_ID = 0
 I2C_SDA = 21
 I2C_SCL = 22
@@ -21,16 +21,17 @@ SD_MOSI = 23
 SD_CS = 5              # [USER 2026-11-24] moved from GPIO13 (D-023). GPIO5 is a strapping pin: see hardware/pinout.md
 SD_SLOT = 2            # [ASSUMPTION] machine.SDCard slot 2 = SPI mode on the ESP32 port
 SD_MOUNT_POINT = "/sd"
+SD_FREQ_HZ = 4000000    # [BENCH] 20 MHz (default) gave CRC errors on the bench 2026-11-25; 4 MHz verified
 # User wiring 2026-11-24 (D-023): module VCC from the ESP32 VIN (5 V) pin, GND to GND.
-# Leave False until it is confirmed that THIS module is a 5 V-input type (own
-# 3.3 V regulator + level shifting), from its documentation/schematic.
-# While False nothing touches the card. Same gate as bringup/esp32_hw_diag.py.
-SD_SUPPLY_CONFIRMED = False
+# [USER 2026-12-03] confirmed: the module is a 5 V-input type (D-026). False = nothing
+# touches the card (SD self-test and SD logging both off).
+SD_SUPPLY_CONFIRMED = True
 
 # ---- barometers ----
-# User inventory: GY-91 (on-board BMP280-family) + one standalone BMP280.
-# A BMP280 answers at 0x76 or 0x77 only, so two of them need different straps.
-EXPECTED_BAROMETERS = 2
+# Only the GY-91's on-board BMP280 is used (D-025, 2026-12-03: the standalone
+# BMP280 module is not part of the build). The telemetry frame keeps its baro2
+# fields (protocol v1); they read NOT_PRESENT.
+EXPECTED_BAROMETERS = 1
 # Which address feeds altitude (baro1). None = the lowest address that holds a
 # BMP280/BME280. Software cannot tell which board is which: map it physically.
 BARO_PRIMARY_ADDR = None
@@ -44,8 +45,8 @@ INA219_ADDR = 0x40     # [USER/docs/03] default strap; confirm by scan
 INA219_SHUNT_OHMS = 0.1  # [docs/03] 0.1 ohm shunt; confirm the "R100" marking on the board
 # Declare what is ACTUALLY wired. While False the values are read but marked
 # invalid and never sent as measurements (floating inputs read garbage).
-INA219_BUS_CONNECTED = False    # True only when VIN- is connected to the monitored rail
-INA219_SHUNT_CONNECTED = False  # True only when the load current flows VIN+ -> shunt -> VIN-
+INA219_BUS_CONNECTED = True     # [USER 2026-12-03] wired. True only when VIN- is connected to the monitored rail
+INA219_SHUNT_CONNECTED = True   # [USER 2026-12-03] wired. True only when the load current flows VIN+ -> shunt -> VIN-
 
 # ---- timing ----  [BENCH DEFAULT]
 SENSOR_PERIOD_MS = 50          # sensor sampling period (faster than telemetry, OD-042)

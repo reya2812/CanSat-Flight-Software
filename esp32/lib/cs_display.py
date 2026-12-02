@@ -41,8 +41,9 @@ def render(link, now, gs_uptime_ms=0):
     lines.append("imu   [%s]  acc g %s  gyro dps %s  T %s" % (
         _st(t.status[2]), "--" if a is None else "%+.3f %+.3f %+.3f" % a,
         "--" if g is None else "%+.1f %+.1f %+.1f" % g, _f(t.imu_temp_c, "%.1f C")))
-    lines.append("power [%s]  bus %s  current %s   sd [%s]" % (
-        _st(t.status[3]), _f(t.bus_v, "%.3f V"), _f(t.current_ma, "%.1f mA"), _st(t.status[4])))
+    pw = t.bus_v * t.current_ma if t.bus_v is not None and t.current_ma is not None else None
+    lines.append("power [%s]  bus %s  current %s  power %s   sd [%s]" % (
+        _st(t.status[3]), _f(t.bus_v, "%.3f V"), _f(t.current_ma, "%.1f mA"), _f(pw, "%.0f mW"), _st(t.status[4])))
     lines.append("flight tx: acked_seq=%s tx_fail=%d ack_miss=%d ack_rssi=%s" % (
         "none" if t.acked_seq == P.NO_SEQ else str(t.acked_seq), t.tx_fail, t.ack_miss, _f(t.ack_rssi, "%d dBm")))
     if t.implausible:
@@ -56,17 +57,5 @@ def _fmt_rejects(d):
     return "(" + " ".join("%s=%d" % (k, d[k]) for k in sorted(d)) + ")"
 
 
-CSV_HEADER = ("TLM,seq,boot_id,uptime_ms,state,link,valid,flags,fault,st_b1,st_b2,st_imu,st_pow,st_sd,"
-              "p1_pa,t1_c,p2_pa,t2_c,alt_m,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,imu_t_c,bus_v,current_ma,"
-              "acked_seq,tx_fail,ack_miss,ack_rssi")
+from cs_csv import CSV_HEADER, csv_line  # noqa: F401  (re-exported for ground_node)
 
-
-def csv_line(t):
-    def c(v):
-        return "" if v is None else str(v)
-    a = t.accel_g or (None, None, None)
-    g = t.gyro_dps or (None, None, None)
-    vals = [t.seq, t.boot_id, t.uptime_ms, t.state, t.link, t.valid, t.flags, t.fault] + list(t.status) + [
-        t.p1_pa, t.t1_c, t.p2_pa, t.t2_c, t.alt_m, a[0], a[1], a[2], g[0], g[1], g[2], t.imu_temp_c, t.bus_v,
-        t.current_ma, t.acked_seq, t.tx_fail, t.ack_miss, t.ack_rssi]
-    return "TLM," + ",".join(c(v) for v in vals)

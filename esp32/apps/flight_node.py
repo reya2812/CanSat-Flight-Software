@@ -34,10 +34,21 @@ def _summary(suite):
         print("  " + suite.scan_error)
     for ch in suite.channels() + tuple(suite.extra):
         print("  %-6s %-16s %-12s %s" % (ch.label, ch.name(), P.ST_NAMES[ch.status], ch.error))
-    if suite.baro_dup_suspect:
+    if suite.baro_dup_suspect and not suite.baro_identified:
+        print("  WARNING: no barometer answered (%d expected): check the GY-91's power and SDA/SCL, then "
+              "restart (sensors are only found at power-on)." % FC.EXPECTED_BAROMETERS)
+    elif suite.baro_dup_suspect:
         print("  WARNING: %d barometer(s) identified at %s, %d expected. Two BMP280s strapped to the SAME"
               % (len(suite.baro_identified), suite.baro_identified, FC.EXPECTED_BAROMETERS))
         print("           address look like ONE device; check each module alone (docs/10 section 9).")
+
+
+def _power_text(r):
+    if r is None or not getattr(r, "bus_valid", False):
+        return ""
+    if getattr(r, "current_valid", False):
+        return " %.2fV %.1fmA %.0fmW" % (r.bus_v, r.current_ma, r.bus_v * r.current_ma)
+    return " %.2fV" % r.bus_v
 
 
 def _status_line(node, now):
@@ -47,16 +58,32 @@ def _status_line(node, now):
     b1 = s.baro1.last
     im = s.imu.last
     return ("up %6.1fs seq %d link %s acked=%d miss=%d late=%d txfail=%d rtt=%s rec=%d | b1 %s%s | b2 %s | imu %s%s | "
-            "pwr %s | state %s%s" % (
+            "pwr %s%s | state %s%s" % (
                 node.uptime.ms() / 1000.0, lk.next_seq, P.LINK_NAMES[lk.state(now)], st.acked, st.ack_missing,
                 st.ack_late, st.send_errors, st.rtt_last_ms, st.recoveries,
                 P.ST_NAMES[s.baro1.status], (" %.1fPa" % b1.pressure_pa) if b1 is not None and b1.valid else "",
                 P.ST_NAMES[s.baro2.status],
                 P.ST_NAMES[s.imu.status],
                 (" |a|=%.2fg" % ((im.ax_g ** 2 + im.ay_g ** 2 + im.az_g ** 2) ** 0.5)) if im is not None and im.valid else "",
-                P.ST_NAMES[s.power.status], P.state_name(node.state_src.state()),
+                P.ST_NAMES[s.power.status], _power_text(s.power.last), P.state_name(node.state_src.state()),
                 (" EXC sensors=%d state=%d link=%d" % (node.sensor_exceptions, node.state_exceptions, node.link_exceptions))
                 if (node.sensor_exceptions or node.state_exceptions or node.link_exceptions) else ""))
+
+
+def _load_imu_cal():
+    """Imports imu_cal.py (written by esp32/tools/imu_calibrate.py). Never raises."""
+    from cs_mpu import CAL_FILE, parse_cal
+    try:
+        import imu_cal
+        obj = imu_cal.CAL
+    except ImportError:
+        return None, "none (no %s on the board)" % CAL_FILE
+    except Exception as e:
+        return None, "IGNORED: %s unreadable (%r)" % (CAL_FILE, e)
+    cal, why = parse_cal(obj)
+    if cal is None:
+        return None, "IGNORED: " + why
+    return cal, "loaded"
 
 
 def main():
@@ -77,8 +104,15 @@ def main():
 
     i2c = machine.I2C(FC.I2C_ID, scl=machine.Pin(FC.I2C_SCL), sda=machine.Pin(FC.I2C_SDA), freq=FC.I2C_FREQ_HZ)
     now = ticks_ms()
-    suite = SensorSuite(FC).discover(i2c, now)
+    imu_cal, cal_msg = _load_imu_cal()
+    suite = SensorSuite(FC, imu_cal).discover(i2c, now)
     _summary(suite)
+    if suite.imu.driver is not None:
+        cal_msg = suite.imu.driver.cal_note if imu_cal is not None else cal_msg
+    print("IMU calibration: %s" % cal_msg)
+    for _ in range(4):                       # a few real samples before the pre-flight check
+        sleep_ms(FC.SENSOR_PERIOD_MS)
+        suite.sample(ticks_ms(), 0)
 
     state = BringupState()
     if FC.RUN_FLIGHT_SOFTWARE:
@@ -94,9 +128,27 @@ def main():
                 print("  " + r)
 
     boot_id = int.from_bytes(os.urandom(2), "little")
+    from cs_csv import CSV_HEADER, csv_line
+    from cs_preflight import preflight, report_lines
+    from cs_sd import SdLogger
+    sd = SdLogger(machine, os, FC, boot_id, CSV_HEADER, ticks_ms(), ticks_diff)
+    go, items = preflight(suite, transport.channel(), sd, cal_msg)
+    report = report_lines(go, items)
+    for line in report:
+        print(line)
+        sd.note(line, ticks_ms())
+    # Keep the last report in internal flash (one small overwrite per boot) so a
+    # battery-powered boot can be read back later over USB: cat :last_preflight.txt
+    try:
+        with open("last_preflight.txt", "w") as f:
+            f.write("boot_id %04X\n" % boot_id)
+            for line in report:
+                f.write(line + "\n")
+    except Exception as e:
+        print("could not save last_preflight.txt: %r" % (e,))
     link = FlightLink(transport, ground_mac, boot_id, ticks_ms(), RC.TELEMETRY_PERIOD_MS, RC.ACK_TIMEOUT_MS,
                       RC.LINK_DOWN_MS, RC.RECOVERY_INTERVAL_MS, RC.MAX_PENDING_ACKS, RC.MAX_RX_PER_POLL)
-    node = FlightNode(suite, link, state, ticks_ms(), sd_status=P.ST_DISABLED)
+    node = FlightNode(suite, link, state, ticks_ms(), sd_status=sd.status, sd_logger=sd, csv_fn=csv_line)
     print("boot_id %04X; telemetry every %d ms. Ctrl-C to stop." % (boot_id, RC.TELEMETRY_PERIOD_MS))
     next_print = ticks_ms()
     try:
@@ -112,6 +164,10 @@ def main():
             sleep_ms(FC.LOOP_SLEEP_MS)
     except KeyboardInterrupt:
         print("stopped by user")
+    finally:
+        sd.close()
+        if sd.path:
+            print("SD log: %s (%d lines)" % (sd.path, sd.lines))
 
 
 main()

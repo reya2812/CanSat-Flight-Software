@@ -38,7 +38,9 @@ Each line is `[PASS]`, `[FAIL]`, `[WARN]`, `[SKIP]` or `[INFO]`, followed by a s
 
 One failing device never stops the others.
 
-### Two BMP280s and duplicate addresses
+### BMP280 count and duplicate addresses
+Only the GY-91's BMP280 is used (D-025); the script expects one. The notes below apply only if a second BMP280 is added.
+
 A BMP280 answers at 0x76 or 0x77 depending on its address strap. The GY-91's on-board BMP280 and the standalone breakout may both use the same address. **Two devices at the same address cannot be addressed independently on one bus.** Both answer at once, data can be silently corrupted, and a scan cannot show it.
 - **If fewer than two BMP280s are found,** the script warns. Test each BMP280 alone on the bus, or change one breakout's address strap.
 - **If two are found,** software still cannot tell which is the GY-91's. Disconnect one to map them. This diagnostic also cannot rule out a further device hiding behind one of those addresses.

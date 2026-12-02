@@ -16,7 +16,7 @@ class Sd(unittest.TestCase):
         return cs_sd.sd_selftest(m, fs, cfg, token, open_fn=fs.open), m
 
     def test_disabled_by_default_never_touches_card(self):
-        self.assertIs(flight_cfg().SD_SUPPLY_CONFIRMED, False)
+        self.assertIs(flight_cfg().SD_SUPPLY_CONFIRMED, False)     # test-fixture default (shipped: D-026)
         fs = FakeFS()
         m = fake_machine()
         res, _ = self.run_sd(fs, enabled=False, machine=m)
@@ -149,7 +149,7 @@ class Diag(unittest.TestCase):
         self.assertEqual(rep.status("baro1"), [PASS])
 
     def test_duplicate_barometer_warning(self):
-        rep, text = self.diag({0x68: mpu_regs(), 0x77: bmp280_regs()})
+        rep, text = self.diag({0x68: mpu_regs(), 0x77: bmp280_regs()}, EXPECTED_BAROMETERS=2)
         self.assertEqual(rep.status("Baro duplicates"), [WARN])
         self.assertIn("SAME address", text)
 

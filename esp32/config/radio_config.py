@@ -11,12 +11,11 @@
 # Label key: [USER] user-specified, [BENCH DEFAULT] software choice for bench
 # testing, configurable, not a mission requirement; [PDR] from the PDR.
 
-# Confirmed by the user 2026-11-24 (board wired to the sensors); read with esptool read-mac on
-# /dev/cu.usbserial-0001, chip ESP32-D0WD-V3 rev v3.1.
-FLIGHT_MAC = "4c:c3:82:ec:c9:d8"   # CanSat flight computer
-# Confirmed by the user 2026-11-24 (board on the laptop); read with esptool read-mac on
-# /dev/cu.usbserial-5, chip ESP32-D0WD-V3 rev v3.1.
-GROUND_MAC = "70:4b:ca:02:ce:30"   # ground station
+# ROLES SWAPPED 2026-11-28 by the user: the board on Laptop A (MAC read with esptool
+# read-mac, ESP32-D0WD-V3 rev v3.1) is the flight board. Until then this MAC was GROUND.
+FLIGHT_MAC = "70:4b:ca:02:ce:30"   # CanSat flight computer
+# Until 2026-11-28 this MAC was FLIGHT (sensor/SD bench tests of 2026-11-24/25 ran on it).
+GROUND_MAC = "4c:c3:82:ec:c9:d8"   # ground station
 
 # Both boards must use the same Wi-Fi channel (1-13). [BENCH DEFAULT]
 # ESP-NOW with no access point uses whatever channel the radio is set to.

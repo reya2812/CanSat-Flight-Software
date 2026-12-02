@@ -239,8 +239,15 @@ class Suite(unittest.TestCase):
         self.assertAlmostEqual(s.alt_m, 0.0)        # reference = first valid reading
         self.assertTrue(s.reference_auto)
 
-    def test_single_barometer_raises_duplicate_suspicion_and_one_channel_only(self):
+    def test_shipped_config_expects_only_the_gy91_barometer(self):
+        import flight_config
+        self.assertEqual(flight_config.EXPECTED_BAROMETERS, 1)      # D-025: standalone BMP280 removed
         s, _ = self.suite({0x68: mpu_regs(), 0x76: bmp280_regs()})
+        self.assertFalse(s.baro_dup_suspect)
+        self.assertEqual(s.baro1.driver.addr, 0x76)
+
+    def test_single_barometer_raises_duplicate_suspicion_and_one_channel_only(self):
+        s, _ = self.suite({0x68: mpu_regs(), 0x76: bmp280_regs()}, EXPECTED_BAROMETERS=2)
         self.assertTrue(s.baro_dup_suspect)
         self.assertEqual(s.baro_identified, [0x76])
         self.assertIsNone(s.baro2.driver)            # never reported as two sensors

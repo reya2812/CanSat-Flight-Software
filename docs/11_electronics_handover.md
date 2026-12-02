@@ -23,8 +23,8 @@ Every result so far is a **bench observation**. Nothing is formally validated ye
 
 | Board | MAC address | Role |
 |---|---|---|
-| **FLIGHT** | `4c:c3:82:ec:c9:d8` | Wired to the sensors. All your work is on this board. |
-| **GROUND** | `70:4b:ca:02:ce:30` | Laptop USB only. Leave it alone. |
+| **FLIGHT** | `70:4b:ca:02:ce:30` | Roles swapped by the user on 2026-11-28: this is now the flight board. All your work is on this board. |
+| **GROUND** | `4c:c3:82:ec:c9:d8` | Was the flight board until 2026-11-28. Now the ground station. |
 
 Please label both boards physically with their role and MAC if you haven't already.
 
@@ -32,7 +32,7 @@ Please label both boards physically with their role and MAC if you haven't alrea
 
 | Signal | ESP32 pin | Goes to |
 |---|---|---|
-| I²C SDA | GPIO21 (D21) | GY-91, standalone BMP280, INA219 (one shared bus) |
+| I²C SDA | GPIO21 (D21) | GY-91 (IMU + BMP280), INA219 (one shared bus). The standalone BMP280 is not used (D-025) |
 | I²C SCL | GPIO22 (D22) | same |
 | SD SCK / MISO / MOSI / CS | GPIO18 / 19 / 23 / 5 | micro-SD module (CS moved from GPIO13, D-023) |
 | SD VCC / GND | VIN (5 V) / GND | micro-SD module. Only for a 5 V-input module (own regulator and level shifter) |
@@ -115,7 +115,7 @@ Run the scan in §7. **Good result:** the same small set of addresses on every s
 
 ### Step 4 — Reconnect the other modules one at a time
 
-For each module (standalone BMP280, then INA219):
+For each module (the INA219; the standalone BMP280 is no longer used, D-025):
 1. Unplug USB and connect the module.
 2. Measure **M1** again (SDA/SCL must be ≤ 3.3 V).
 3. Measure the module's own VCC to GND.
@@ -150,7 +150,7 @@ Software runs the programs; you handle the placement and distances.
    python3 esp32/tools/esp32_ports.py
    python3 esp32/tools/esp32_ports.py --mp-info /dev/cu.usbserial-XXXX
    ```
-   Continue only if it reports **MAC `4c:c3:82:ec:c9:d8`** ("this is the FLIGHT board"). If it says GROUND, try the other port. With only the flight board plugged in there is just one port.
+   Continue only if it reports **MAC `70:4b:ca:02:ce:30`** ("this is the FLIGHT board"). If it says GROUND, try the other port. With only the flight board plugged in there is just one port.
 2. **Run the scan** (a few seconds; copies nothing to the board):
    ```sh
    mpremote connect /dev/cu.usbserial-XXXX run esp32/apps/i2c_scan_standalone.py

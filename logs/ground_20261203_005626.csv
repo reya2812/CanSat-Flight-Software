@@ -1,0 +1,1 @@
+pc_time,pc_elapsed_s,marker,seq,boot_id,uptime_ms,state,link,valid,flags,fault,st_b1,st_b2,st_imu,st_pow,st_sd,p1_pa,t1_c,p2_pa,t2_c,alt_m,ax_g,ay_g,az_g,gx_dps,gy_dps,gz_dps,imu_t_c,bus_v,current_ma,acked_seq,tx_fail,ack_miss,ack_rssi,gs_uptime_ms,gs_rssi

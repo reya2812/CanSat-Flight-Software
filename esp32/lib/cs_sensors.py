@@ -94,8 +94,9 @@ class SensorChannel:
 
 
 class SensorSuite:
-    def __init__(self, cfg):
+    def __init__(self, cfg, imu_cal=None):
         self.cfg = cfg
+        self.imu_cal = imu_cal       # validated IMU calibration (cs_mpu.parse_cal) or None
         self.scan = []
         self.scan_error = None
         self.baro1 = SensorChannel("baro1", None, cfg.SENSOR_RETRY_MS)
@@ -153,7 +154,7 @@ class SensorSuite:
         imus = []
         for a in MPU_ADDRS:
             if a in addrs:
-                ch = SensorChannel("imu@0x%02X" % a, MpuImu(i2c, a), retry)
+                ch = SensorChannel("imu@0x%02X" % a, MpuImu(i2c, a, self.imu_cal), retry)
                 ch.begin(now)
                 imus.append(ch)
         if imus:

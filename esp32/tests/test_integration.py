@@ -111,7 +111,7 @@ class SensorFailurePropagation(unittest.TestCase):
     def test_missing_barometer_flags_duplicate_suspicion(self):
         bus = full_bus()
         del bus[0x77]
-        b = Bench(bus)
+        b = Bench(bus, cfg=flight_cfg(EXPECTED_BAROMETERS=2))     # two expected, one answers
         b.run(600)
         t = b.rx[-1]
         self.assertTrue(t.flags & P.F_BARO_DUP_SUSPECT)

@@ -35,8 +35,11 @@ class RefusedState(BringupState):
 
 
 class FlightNode:
-    def __init__(self, suite, link, state_src, now, sd_status=P.ST_DISABLED, max_age_ms=None):
+    def __init__(self, suite, link, state_src, now, sd_status=P.ST_DISABLED, max_age_ms=None, sd_logger=None,
+                 csv_fn=None):
         self.suite = suite
+        self.sd_logger = sd_logger      # cs_sd.SdLogger or None; logs every sent frame
+        self.csv_fn = csv_fn            # Telemetry -> CSV line (cs_display.csv_line)
         self.link = link
         self.state_src = state_src
         self.sd_status = sd_status
@@ -76,7 +79,17 @@ class FlightNode:
                 t = build_telemetry(self.suite, up, self.state_src.state(), self.state_src.fault(), flags,
                                     self.sd_status, self.max_age_ms)
                 self.link.send_telemetry(now, t)
+                self._log(t, now)
         except Exception as e:
             self.link_exceptions += 1
             self.last_error = "link: %r" % (e,)
         return up
+
+    def _log(self, t, now):
+        if self.sd_logger is None or self.csv_fn is None:
+            return
+        try:
+            self.sd_logger.log(self.csv_fn(t), now)   # never raises; failure sets its status
+        except Exception as e:
+            self.last_error = "sd: %r" % (e,)
+        self.sd_status = self.sd_logger.status

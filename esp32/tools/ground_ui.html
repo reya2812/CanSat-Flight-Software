@@ -1,0 +1,289 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CanSat Ground Station</title>
+<style>
+  :root {
+    --bg: #f4f6f8; --card: #ffffff; --ink: #14181d; --muted: #5b6672; --line: #dde2e7;
+    --ok: #0f8a4a; --ok-bg: #e3f5ea; --bad: #c62828; --bad-bg: #fde7e7; --warn: #b26a00; --warn-bg: #fff2dc;
+    --skip: #5b6672; --skip-bg: #eceff2; --accent: #1f5fbf;
+    --c1: #1f5fbf; --c2: #b3437a; --c3: #0f8a4a; --c4: #b26a00;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --bg: #0f1216; --card: #171b21; --ink: #e9edf1; --muted: #9aa5b1; --line: #2a3038;
+      --ok: #3ccf7a; --ok-bg: #12301f; --bad: #ff6b6b; --bad-bg: #3a1618; --warn: #f2b24c; --warn-bg: #352710;
+      --skip: #9aa5b1; --skip-bg: #232931; --accent: #6aa3ff;
+      --c1: #6aa3ff; --c2: #e57fb0; --c3: #3ccf7a; --c4: #f2b24c;
+    }
+  }
+  :root[data-theme="dark"] {
+    --bg: #0f1216; --card: #171b21; --ink: #e9edf1; --muted: #9aa5b1; --line: #2a3038;
+    --ok: #3ccf7a; --ok-bg: #12301f; --bad: #ff6b6b; --bad-bg: #3a1618; --warn: #f2b24c; --warn-bg: #352710;
+    --skip: #9aa5b1; --skip-bg: #232931; --accent: #6aa3ff;
+    --c1: #6aa3ff; --c2: #e57fb0; --c3: #3ccf7a; --c4: #f2b24c;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.4 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; }
+  header { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; padding: 14px 20px;
+           background: var(--card); border-bottom: 1px solid var(--line); position: sticky; top: 0; z-index: 2; }
+  h1 { font-size: 18px; margin: 0; letter-spacing: .2px; }
+  .sub { color: var(--muted); font-size: 13px; }
+  .grow { flex: 1; }
+  .pill { font-weight: 700; border-radius: 999px; padding: 6px 16px; font-size: 15px; letter-spacing: .5px; }
+  .big { font-size: 22px; padding: 8px 26px; }
+  .ok { color: var(--ok); background: var(--ok-bg); }
+  .bad { color: var(--bad); background: var(--bad-bg); }
+  .warn { color: var(--warn); background: var(--warn-bg); }
+  .skip { color: var(--skip); background: var(--skip-bg); }
+  button { font: inherit; cursor: pointer; border: 1px solid var(--line); background: var(--card); color: var(--ink);
+           border-radius: 8px; padding: 7px 12px; }
+  button:hover { border-color: var(--accent); }
+  button.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+  main { padding: 16px 20px 40px; max-width: 1400px; margin: 0 auto; }
+  .checks { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 16px; }
+  .chip { border-radius: 8px; padding: 6px 12px; font-size: 14px; }
+  .chip b { margin-right: 6px; text-transform: uppercase; font-size: 12px; letter-spacing: .6px; }
+  .grid { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .8px; color: var(--muted); margin: 0 0 10px;
+             display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+  .card h2 .chip { font-size: 11px; padding: 2px 8px; }
+  .hero { font-size: 32px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1.1; }
+  .unit { font-size: 15px; color: var(--muted); font-weight: 500; margin-left: 4px; }
+  dl { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; margin: 10px 0 0; }
+  dt { color: var(--muted); }
+  dd { margin: 0; text-align: right; font-variant-numeric: tabular-nums; }
+  .xyz { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-top: 6px; }
+  .xyz div { background: var(--bg); border-radius: 8px; padding: 6px 8px; text-align: center;
+             font-variant-numeric: tabular-nums; }
+  .xyz small { display: block; color: var(--muted); font-size: 11px; }
+  .charts { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); margin-top: 14px; }
+  canvas { width: 100%; height: 150px; display: block; }
+  .events { margin-top: 14px; }
+  .evbtns { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 10px; }
+  .evrow { display: flex; gap: 8px; flex-wrap: wrap; }
+  input { font: inherit; padding: 7px 10px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg);
+          color: var(--ink); min-width: 160px; flex: 1; }
+  ol { margin: 10px 0 0; padding-left: 20px; max-height: 170px; overflow: auto; font-variant-numeric: tabular-nums; }
+  .flags span { display: inline-block; margin: 2px 4px 0 0; }
+  .note { color: var(--muted); font-size: 12px; margin-top: 8px; }
+  #offline { display: none; }
+  @media (max-width: 600px) { header, main { padding-left: 16px; padding-right: 16px; } .hero { font-size: 28px; } }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>CanSat Ground Station</h1>
+    <div class="sub"><span id="source">--</span> · running <span id="elapsed">--</span> · event <b id="marker">--</b></div>
+  </div>
+  <div class="grow"></div>
+  <span id="offline" class="pill bad">DASHBOARD SERVER NOT REACHABLE</span>
+  <span id="linkpill" class="pill skip">LINK --</span>
+  <span id="verdict" class="pill big skip">--</span>
+  <button id="theme" title="Switch light/dark">◐</button>
+</header>
+
+<main>
+  <div class="checks" id="checks"></div>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Link <span id="link-chip" class="chip skip">--</span></h2>
+      <div class="hero"><span id="rssi">--</span><span class="unit">dBm</span></div>
+      <dl>
+        <dt>Last frame</dt><dd id="since">--</dd>
+        <dt>Frames received</dt><dd id="frames">--</dd>
+        <dt>Lost</dt><dd id="lost">--</dd>
+        <dt>Longest gap</dt><dd id="maxgap">--</dd>
+        <dt>Flight sees ACK at</dt><dd id="ackrssi">--</dd>
+        <dt>Flight link state</dt><dd id="flink">--</dd>
+        <dt>Flight reboots</dt><dd id="reboots">--</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>Flight</h2>
+      <div class="hero" id="state" style="font-size:22px">--</div>
+      <dl>
+        <dt>Flight uptime</dt><dd id="fup">--</dd>
+        <dt>Frame #</dt><dd id="seq">--</dd>
+        <dt>Boot ID</dt><dd id="boot">--</dd>
+        <dt>Send failures / missed ACKs</dt><dd id="txf">--</dd>
+      </dl>
+      <div class="flags note" id="flags"></div>
+    </section>
+
+    <section class="card">
+      <h2>Altitude &amp; pressure <span id="baro-chip" class="chip skip">--</span></h2>
+      <div class="hero"><span id="alt">--</span><span class="unit">m</span></div>
+      <dl>
+        <dt>Pressure</dt><dd id="pres">--</dd>
+        <dt>Temperature</dt><dd id="btemp">--</dd>
+      </dl>
+      <div class="note">Altitude is above the power-on point.</div>
+    </section>
+
+    <section class="card">
+      <h2>IMU <span id="imu-chip" class="chip skip">--</span></h2>
+      <div class="hero"><span id="amag">--</span><span class="unit">g total</span></div>
+      <div class="xyz" id="acc"></div>
+      <div class="xyz" id="gyr"></div>
+      <dl><dt>IMU temperature</dt><dd id="itemp">--</dd></dl>
+    </section>
+
+    <section class="card">
+      <h2>Power <span id="pow-chip" class="chip skip">--</span></h2>
+      <div class="hero"><span id="pw">--</span><span class="unit">mW</span></div>
+      <dl>
+        <dt>Voltage</dt><dd id="volts">--</dd>
+        <dt>Current</dt><dd id="amps">--</dd>
+      </dl>
+    </section>
+
+    <section class="card">
+      <h2>SD card <span id="sd-chip" class="chip skip">--</span></h2>
+      <div class="hero" id="sdtext" style="font-size:22px">--</div>
+      <div class="note">OK = every frame is also saved on the CanSat's card. SKIP = logging switched off.</div>
+    </section>
+  </div>
+
+  <div class="charts">
+    <section class="card"><h2>Altitude (m)</h2><canvas id="ch-alt"></canvas></section>
+    <section class="card"><h2>Total acceleration (g)</h2><canvas id="ch-acc"></canvas></section>
+    <section class="card"><h2>Current (mA)</h2><canvas id="ch-cur"></canvas></section>
+    <section class="card"><h2>Signal strength (dBm)</h2><canvas id="ch-rssi"></canvas></section>
+  </div>
+
+  <section class="card events">
+    <h2>Events <span class="sub" id="logpath"></span></h2>
+    <div class="evbtns" id="evbtns"></div>
+    <div class="evrow">
+      <input id="evtext" placeholder="Custom event or distance, e.g. 50m" maxlength="40">
+      <button id="evsend">Mark</button>
+      <button id="evclear">Clear marker</button>
+    </div>
+    <ol id="evlist"></ol>
+  </section>
+</main>
+
+<script>
+const EVENTS = ["preflight", "mounted", "ascent", "release", "chute", "descent", "landed", "recovered"];
+const $ = id => document.getElementById(id);
+const fmt = (v, d = 1, u = "") => (v === null || v === undefined || Number.isNaN(v)) ? "--" : v.toFixed(d) + u;
+const cls = s => ({OK: "ok", GO: "ok", NO: "bad", "NO-GO": "bad", SKIP: "skip", LOST: "bad", STALE: "warn",
+                   "NO DATA": "skip", DISABLED: "skip", UP: "ok", DEGRADED: "warn", DOWN: "bad"}[s] || "bad");
+const stCls = s => s === "OK" ? "ok" : s === "DISABLED" ? "skip" : s === "--" ? "skip" : (s === "NOT_READY" ? "warn" : "bad");
+
+function setPill(el, text, c) { el.textContent = text; el.className = el.className.replace(/\b(ok|bad|warn|skip)\b/g, "").trim() + " " + c; }
+
+try { const t = localStorage.getItem("gs-theme"); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+$("theme").onclick = () => {
+  const dark = matchMedia("(prefers-color-scheme: dark)").matches;
+  const cur = document.documentElement.dataset.theme || (dark ? "dark" : "light");
+  const next = cur === "dark" ? "light" : "dark";
+  document.documentElement.dataset.theme = next;
+  try { localStorage.setItem("gs-theme", next); } catch (e) {}
+};
+
+EVENTS.forEach(e => { const b = document.createElement("button"); b.textContent = e; b.dataset.ev = e;
+  b.onclick = () => mark(e); $("evbtns").appendChild(b); });
+$("evsend").onclick = () => { mark($("evtext").value); $("evtext").value = ""; };
+$("evtext").onkeydown = e => { if (e.key === "Enter") $("evsend").onclick(); };
+$("evclear").onclick = () => mark("");
+async function mark(label) {
+  try { await fetch("/api/marker", {method: "POST", headers: {"Content-Type": "application/json"},
+                                    body: JSON.stringify({label})}); } catch (e) {}
+  poll();
+}
+
+function chart(id, pts, color, opts = {}) {
+  const c = $(id), dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+  c.width = w * dpr; c.height = h * dpr;
+  const g = c.getContext("2d"); g.scale(dpr, dpr); g.clearRect(0, 0, w, h);
+  const css = getComputedStyle(document.documentElement);
+  const muted = css.getPropertyValue("--muted"), line = css.getPropertyValue("--line");
+  const p = pts.filter(q => q[1] !== null);
+  g.font = "11px sans-serif"; g.fillStyle = muted;
+  if (p.length < 2) { g.fillText("waiting for data…", 8, h / 2); return; }
+  const L = 40, R = 8, T = 8, B = 18;
+  const t1 = p[p.length - 1][0], t0 = Math.max(p[0][0], t1 - 120);
+  let lo = Math.min(...p.map(q => q[1])), hi = Math.max(...p.map(q => q[1]));
+  if (opts.min !== undefined) lo = Math.min(lo, opts.min);
+  if (hi - lo < (opts.span || 1)) { const m = (hi + lo) / 2; lo = m - (opts.span || 1) / 2; hi = m + (opts.span || 1) / 2; }
+  const X = t => L + (w - L - R) * (t - t0) / Math.max(1e-6, t1 - t0), Y = v => T + (h - T - B) * (1 - (v - lo) / (hi - lo));
+  g.strokeStyle = line; g.lineWidth = 1;
+  [lo, (lo + hi) / 2, hi].forEach(v => { g.beginPath(); g.moveTo(L, Y(v)); g.lineTo(w - R, Y(v)); g.stroke();
+    g.fillText(v.toFixed(Math.abs(hi - lo) < 5 ? 2 : 0), 2, Y(v) + 4); });
+  g.fillText("-" + Math.round(t1 - t0) + " s", L, h - 4); g.fillText("now", w - R - 22, h - 4);
+  g.strokeStyle = color; g.lineWidth = 2; g.beginPath();
+  let first = true, prevT = null;
+  p.filter(q => q[0] >= t0).forEach(q => {
+    if (!first && q[0] - prevT > 1.5) { g.stroke(); g.beginPath(); first = true; }   // break line across gaps
+    first ? g.moveTo(X(q[0]), Y(q[1])) : g.lineTo(X(q[0]), Y(q[1])); first = false; prevT = q[0]; });
+  g.stroke();
+}
+
+let last = null;
+function render(s) {
+  last = s;
+  $("source").textContent = s.source; $("elapsed").textContent = Math.round(s.elapsed_s) + " s";
+  $("marker").textContent = s.marker || "--";
+  document.querySelectorAll("#evbtns button").forEach(b => b.classList.toggle("active", b.dataset.ev === s.marker));
+  setPill($("verdict"), s.verdict, cls(s.verdict));
+  setPill($("linkpill"), "LINK " + s.link.status, cls(s.link.status));
+  $("checks").innerHTML = s.checks.map(c =>
+    `<span class="chip ${c.result === "OK" ? "ok" : c.result === "SKIP" ? "skip" : "bad"}"><b>${c.item}</b>${c.result === "OK" ? "OK" : c.result} · ${c.detail}</span>`).join("");
+  const L = s.link;
+  setPill($("link-chip"), L.status, cls(L.status));
+  $("rssi").textContent = L.rssi === null ? "--" : L.rssi.toFixed(0);
+  $("since").textContent = L.since_s === null ? "--" : L.since_s.toFixed(1) + " s ago";
+  $("frames").textContent = L.frames; $("lost").textContent = L.lost + " (" + L.loss_pct.toFixed(1) + " %)";
+  $("maxgap").textContent = L.max_gap_s.toFixed(2) + " s" + (L.max_gap_s > 1.0 ? "  (over 1.0 s)" : "");
+  $("ackrssi").textContent = fmt(L.ack_rssi, 0, " dBm"); $("flink").textContent = L.flight_link;
+  $("reboots").textContent = L.reboots;
+  const F = s.flight;
+  $("state").textContent = F.state; $("fup").textContent = fmt(F.uptime_s, 1, " s");
+  $("seq").textContent = F.seq === null ? "--" : F.seq; $("boot").textContent = F.boot_id || "--";
+  $("txf").textContent = (F.seq === null) ? "--" : `${fmt(L.tx_fail, 0)} / ${fmt(L.ack_miss, 0)}`;
+  $("flags").innerHTML = F.flags.length ? "Flags: " + F.flags.map(f => `<span class="chip skip">${f}</span>`).join("") : "";
+  const Bo = s.baro;
+  setPill($("baro-chip"), Bo.status, stCls(Bo.status));
+  $("alt").textContent = fmt(Bo.alt_m, 1); $("pres").textContent = fmt(Bo.pressure_hpa, 2, " hPa");
+  $("btemp").textContent = fmt(Bo.temp_c, 2, " °C");
+  const I = s.imu;
+  setPill($("imu-chip"), I.status, stCls(I.status));
+  $("amag").textContent = fmt(I.accel_mag_g, 2);
+  $("acc").innerHTML = ["x", "y", "z"].map((a, i) => `<div><small>accel ${a} (g)</small>${fmt(I.accel_g[i], 2)}</div>`).join("");
+  $("gyr").innerHTML = ["x", "y", "z"].map((a, i) => `<div><small>gyro ${a} (°/s)</small>${fmt(I.gyro_dps[i], 1)}</div>`).join("");
+  $("itemp").textContent = fmt(I.temp_c, 1, " °C");
+  const Pw = s.power;
+  setPill($("pow-chip"), Pw.status, stCls(Pw.status));
+  $("pw").textContent = fmt(Pw.power_mw, 0); $("volts").textContent = fmt(Pw.volts, 2, " V");
+  $("amps").textContent = fmt(Pw.current_ma, 1, " mA");
+  setPill($("sd-chip"), s.sd.status, stCls(s.sd.status));
+  $("sdtext").textContent = s.sd.status === "OK" ? "Logging" : s.sd.status === "DISABLED" ? "Off (SKIP)" : s.sd.status;
+  $("logpath").textContent = s.log ? "log: " + s.log : "demo: nothing is logged";
+  $("evlist").innerHTML = s.events.slice().reverse().map(e => `<li>${e[0].toFixed(1)} s — ${e[1]}</li>`).join("");
+  const css = getComputedStyle(document.documentElement), H = s.history;
+  chart("ch-alt", H.map(q => [q[0], q[1]]), css.getPropertyValue("--c1"), {span: 2});
+  chart("ch-acc", H.map(q => [q[0], q[2]]), css.getPropertyValue("--c2"), {span: 0.2});
+  chart("ch-cur", H.map(q => [q[0], q[3]]), css.getPropertyValue("--c3"), {span: 10});
+  chart("ch-rssi", H.map(q => [q[0], q[4]]), css.getPropertyValue("--c4"), {span: 10});
+}
+
+async function poll() {
+  try {
+    const r = await fetch("/api/state", {cache: "no-store"});
+    render(await r.json()); $("offline").style.display = "none";
+  } catch (e) { $("offline").style.display = "inline-block"; }
+}
+setInterval(poll, 250); poll();
+window.addEventListener("resize", () => last && render(last));
+</script>
+</body>
+</html>

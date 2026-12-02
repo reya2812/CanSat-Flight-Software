@@ -143,6 +143,8 @@ class Telemetry:
         self.boot_id = 0
         self.seq = 0
         self.uptime_ms = 0
+        self.gs_rssi = None        # set by the ground on receipt; never transmitted
+        self.gs_uptime_ms = None   # set by the ground on receipt; never transmitted
         self.state = STATE_NO_FSW
         self.link = LINK_UNKNOWN
         self.valid = 0
