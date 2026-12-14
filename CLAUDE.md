@@ -5,12 +5,12 @@ Onboard flight software and ground-station software for a CanSat/PocketQube miss
 
 ## Confirmed baseline
 - Two ESP32 DevKit boards, 30-pin, CP2102, Type-C: one CanSat flight computer and one USB-connected ground-station board.
-- MicroPython is the selected development environment (D-017, supersedes Arduino C++ / D-003). The C++ code in `firmware/` is the reference implementation until the port in `micropython/` matches it on all 17 synthetic scenarios; then archive it, never delete it. Approver names and date for D-017 are still [TBD].
+- MicroPython is the selected development environment (D-017, supersedes Arduino C++ / D-003). The repository is MicroPython only: the former C++ reference (`firmware/`) was removed from the working tree on 2026-12-14 at the user's request (D-031) and exists only in git history (commit 7e27c8d and earlier). The checks that used its headers run against `micropython/tests/cpp_frozen.py`. Approver names and date for D-017 are still [TBD].
 - Radio: **ESP-NOW directly between the two ESP32s** (D-020, user-directed 2026-11-24; approvers [TBD]). The HC-12 modules are not used. Bring-up/telemetry code lives in `esp32/` (D-021), outside the guarded `micropython/` tree.
 - BMP280 pressure/temperature sensor; I2C address 0x76 or 0x77.
 - MPU6050 / GY-521 IMU; I2C address 0x68.
 - INA219 voltage/current monitor; I2C address 0x40, 0.1 Ω shunt, stated up to 3.2 A.
-- Three SG90 180-degree servos are listed; exact mechanism assignments are not yet confirmed.
+- No servos (D-027): the solar panels are released by a nichrome burn wire switched by a MOSFET on GPIO25, from a separate battery. No burn-wire firing code exists, and the safety checks still forbid every output pin.
 - Two 18650 1S cells, two single-cell holders, two TP4056 + DW01 boards, three MT3608 boost converters, two lever micro limit switches, two 5 V active buzzers, one SPI Micro-SD module and one 16 GB card are specified.
 
 ## Source-of-truth rules

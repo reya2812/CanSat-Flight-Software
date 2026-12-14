@@ -4,7 +4,7 @@ import unittest
 
 from cansat.core.param import Param, ParamUnset, KIND_U32, KIND_BOOL, KIND_FLOAT, KIND_ENUM
 from cansat.config import flight_params as FP
-from tests import cpp_ref
+from tests import cpp_frozen as F
 
 # SYNTHETIC test values only (never firmware defaults).
 SYNTHETIC_VALUE = {KIND_U32: 1, KIND_BOOL: True, KIND_FLOAT: 1.0, KIND_ENUM: 1}
@@ -111,14 +111,11 @@ class IncompleteParamsAreHandledEverywhere(unittest.TestCase):
 
 
 class FlightParamsParity(unittest.TestCase):
-    def setUp(self):
-        self.h = cpp_ref.read("include/config/FlightParams.h")
-
     def test_same_members_as_cpp(self):
         for cpp, obj in (("ValidationParams", FP.ValidationParams()), ("ReleaseParams", FP.ReleaseParams()),
                          ("InterlockParams", FP.InterlockParams()), ("TransitionParams", FP.TransitionParams()),
                          ("DeploymentInterlockParams", FP.DeploymentInterlockParams())):
-            self.assertEqual(sorted(param_names(obj)), sorted(cpp_ref.param_members(self.h, cpp)), cpp)
+            self.assertEqual(sorted(param_names(obj)), sorted(F.PARAM_MEMBERS[cpp]), cpp)
 
     def test_new_params_are_incomplete(self):
         self.assertFalse(FP.FlightParams().is_complete())
