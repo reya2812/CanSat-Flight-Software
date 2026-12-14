@@ -7,7 +7,7 @@ Panels are spring-loaded and need no software.
 
 | Board | Program | Does |
 |---|---|---|
-| FLIGHT (`70:4b:ca:02:ce:30`), on battery | `flight_node.py` (its `main.py`, starts at power-on) | Pre-flight GO/NO-GO check, then 4 Hz telemetry with IMU, barometer, INA219; every frame also saved to SD (only once SD logging is unlocked) |
+| FLIGHT (`70:4b:ca:02:ce:30`), on battery | `flight_node.py` (its `main.py`, starts at power-on) | Pre-flight GO/NO-GO check, then 10 Hz telemetry with IMU, barometer, INA219; every frame also saved to SD (only once SD logging is unlocked) |
 | GROUND (`4c:c3:82:ec:c9:d8`), on the laptop | `ground_node.py` (its `main.py`) | Receives, checks, acknowledges |
 | Ground laptop | `esp32/tools/ground_station.py` (browser dashboard) or `ground_logger.py` (text) | Live GO/NO-GO, all values, charts, CSV log, event markers, summary |
 

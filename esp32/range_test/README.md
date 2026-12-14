@@ -7,7 +7,7 @@ counts what arrives and shows packet loss and signal strength (RSSI).
 | File | Runs on | Laptop |
 |---|---|---|
 | `rt_sender.py` | FLIGHT board, MAC `70:4b:ca:02:ce:30` | Laptop A |
-| `rt_receiver.py` | GROUND board, MAC `4c:c3:82:ec:c9:d8` | Laptop B |
+| `rt_receiver.py` | GROUND board, MAC `8c:94:df:6b:fd:3c` | Laptop B |
 
 Each script checks the board's MAC and refuses to run on the wrong board.
 Neither touches any pin or sensor: radio only. Nothing is installed on the

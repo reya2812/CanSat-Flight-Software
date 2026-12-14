@@ -1,15 +1,13 @@
 # MicroPython flight software (port in progress, D-017)
 
-The team switched the flight-software environment to MicroPython (D-017, approver names and date still [TBD]). This folder is the port. `../firmware/` (C++) stays as the **reference implementation** until this port matches it on all 17 synthetic scenarios; then it is archived, not deleted.
+The team switched the flight-software environment to MicroPython (D-017, approver names and date still [TBD]). This folder is the flight software. The earlier C++ implementation was the reference this port was checked against; it has been **removed from the working tree** (D-031, 2026-12-14) and lives only in git history: `git show 7e27c8d:firmware/lib/core/Types.h`, or browse commit 7e27c8d on GitHub.
 
 **Status:** modules 1-3 of 6.
 - **Module 1:** config, types, HAL interfaces, clock, boot-time checks, build scan.
 - **Module 2:** sensor validator, event detector (release detection), state machine, recovery manager, flight-software composition.
 - **Module 3:** mock sensors, mock actuators, virtual clock, fault injection, flight profile, the 17 SYNTHETIC scenarios, simulation runner, flight-software hook, trace exporter, and the mock-only deployment interlock and actuator manager (OD-070).
 
-On all 17 scenarios the Python simulator's output is byte-identical to the C++ reference: 221 CSV and trace files, plus the matrix.
-
-All 157 C++ test cases in `firmware/test/` have a same-named Python test. `tests/test_cpp_port_coverage.py` enforces this. One case, a C++ compile-time type check, is ported as a test that pins the Python limitation instead.
+Before the C++ was removed, on all 17 scenarios the Python simulator's output was byte-identical to it (221 CSV and trace files plus the matrix), and all 157 C++ test cases had a same-named Python test. Those comparisons can no longer be re-run here. The checks that used the C++ headers (enum codes, flight-parameter members, interface set, hardware pins that must stay TBD) now compare against values stored in `tests/cpp_frozen.py`.
 
 Nothing here has run on an ESP32 or on MicroPython itself. Only CPython 3.14 on a laptop has been used. All results are **SIMULATED, not hardware validation**.
 
@@ -19,30 +17,22 @@ Nothing here has run on an ESP32 or on MicroPython itself. Only CPython 3.14 on 
 cd micropython
 python3 -m unittest discover -s tests -t .   # all tests (built-in unittest)
 python3 tools/scan_guards.py                 # build-time source scan; exit 1 = fail
-python3 tools/parity.py                      # replay C++ traces; exact event/state comparison
-python3 tools/sim_runner.py matrix           # every scenario x policy (same commands as firmware sim_runner)
+python3 tools/sim_runner.py matrix           # every scenario x policy
 python3 tools/sim_runner.py run-fsw nominal A # one run, flight software in the loop; output under build/
-python3 tools/parity.py --fma                # diagnosis: emulate the C++ build's fused multiply-add
-```
-
-C++ parity traces (reference outputs for later modules) come from `firmware/`:
-
-```sh
-cd firmware && make traces                   # build/trace/<scenario>__<policy>.trace and .csv
 ```
 
 ## Layout
 
 | Path | Contents |
 |---|---|
-| `cansat/core/types.py` | Constants and sample classes. Same numeric codes as `firmware/lib/core/Types.h` (checked by tests that parse the C++ header) |
+| `cansat/core/types.py` | Constants and sample classes. Same numeric codes as `firmware/lib/core/Types.h` (checked against values frozen from that header in `tests/cpp_frozen.py`) |
 | `cansat/core/param.py` | `Param`: unset until assigned, no fallback |
 | `cansat/core/num.py` | uint32/16/8 wrapping and `f32()` (round to a 32-bit float) |
 | `cansat/core/clock.py` | `TicksUptimeClock`: turns a MicroPython ticks counter into the C++ uint32 uptime |
 | `cansat/core/sensor_validator.py`, `event_detector.py`, `flight_state_manager.py`, `recovery_manager.py`, `flight_software.py` | Module 2 flight logic (ports of the C++ files of the same names) |
 | `cansat/core/fmath.py` | Float32 altitude and acceleration magnitude. Flight code rounds every operation; `accel_mag_fma` reproduces the C++ laptop build's fused multiply-add for diagnosis only |
 | `cansat/mock/persistent_store.py`, `cansat/sim/synthetic_flight_params.py` | Mock record store (corrupt/erase/write-failure injection) and the SYNTHETIC parameter set |
-| `tools/parity.py`, `tools/gen_golden_m2.cpp`, `tests/golden_m2.txt` | Trace replay, and C++ reference values for float and CRC maths |
+| `tests/golden_m2.txt` | Reference values for float and CRC maths (generated from the C++ reference before its removal) |
 | `cansat/core/deployment_interlock.py`, `actuator_manager.py` | Mock-only downstream interlock and the only caller of `ActuatorDriver.apply()` (OD-070, [PROPOSED] gate rules) |
 | `cansat/mock/` | `rng`, `virtual_clock`, `truth`, `fault_injector`, `sensors` (mock BMP280/MPU6050/INA219/switches), `actuators` (mock driver, scripted connection, mock arming), `memory_log`, `persistent_store`, `ticks` |
 | `cansat/sim/` | `scenario`, `scenarios` (17 SYNTHETIC), `flight_profile`, `runner`, `fsw_hook`, `trace`, `file_log`, `synthetic_flight_params`, `sim_math` (laptop-only exact C++ float32: correctly rounded FMA and the C library `powf` via ctypes, used only so sensor frames match the C++ reference) |
@@ -52,7 +42,7 @@ cd firmware && make traces                   # build/trace/<scenario>__<policy>.
 | `cansat/mock/ticks.py` | CPython emulation of `time.ticks_ms()` / `ticks_diff()` |
 | `cansat/guards.py`, `cansat/boot_checks.py` | Boot-time refusal checks and the shared source rules |
 | `tools/scan_guards.py` | Build-time source scan |
-| `tests/` | `unittest` tests; `tests/cpp_ref.py` reads the C++ headers for parity |
+| `tests/` | `unittest` tests; `tests/cpp_frozen.py` holds the reference values taken from the removed C++ headers |
 
 ## The safety guards are WEAKER than in C++
 
@@ -94,10 +84,6 @@ The semantics come from the MicroPython source (master, read 2026-11-18) and doc
 ## Precompiled .mpy files
 
 These are refused at boot because the source scan cannot read them. A hash-manifest option that would allow them is described in docs/OPEN_DECISIONS.md OD-074; it is not implemented.
-
-## Float margins
-
-Run `python3 tools/float_margins.py`. It shows how close the parity scenarios come to each threshold, next to the largest C++/Python disagreement measured. One comparison, the baro drop (OD-075), comes closer than that disagreement.
 
 ## Portability rules
 

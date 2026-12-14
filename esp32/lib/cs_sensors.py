@@ -154,7 +154,7 @@ class SensorSuite:
         imus = []
         for a in MPU_ADDRS:
             if a in addrs:
-                ch = SensorChannel("imu@0x%02X" % a, MpuImu(i2c, a, self.imu_cal), retry)
+                ch = SensorChannel("imu@0x%02X" % a, MpuImu(i2c, a, self.imu_cal, getattr(self.cfg, "IMU_AVG_SAMPLES", 1)), retry)
                 ch.begin(now)
                 imus.append(ch)
         if imus:

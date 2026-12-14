@@ -141,11 +141,12 @@ class Identity(unittest.TestCase):
             U.check_node_identity(U.ROLE_GROUND, None, GROUND_MAC, self.RC)       # never deployed
 
     def test_shipped_radio_config_has_the_confirmed_board_mapping(self):
-        # user-confirmed 2026-11-24, roles swapped by the user 2026-11-28 (flight = board on Laptop A)
+        # user-confirmed 2026-11-24, roles swapped by the user 2026-11-28 (flight = board on Laptop A),
+        # ground board replaced by the user 2026-12-05 (D-028)
         import radio_config
         f, g = U.check_role_macs(radio_config.FLIGHT_MAC, radio_config.GROUND_MAC)
         self.assertEqual(U.format_mac(f), "70:4b:ca:02:ce:30")
-        self.assertEqual(U.format_mac(g), "4c:c3:82:ec:c9:d8")
+        self.assertEqual(U.format_mac(g), "8c:94:df:6b:fd:3c")
 
     def test_uptime_accumulates_across_tick_wrap(self):
         up = U.Uptime(U.TICKS_PERIOD - 100)

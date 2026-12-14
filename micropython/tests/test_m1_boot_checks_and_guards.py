@@ -10,7 +10,7 @@ from io import StringIO
 
 from cansat import boot_checks, guards
 from cansat.config import build_flags, hardware_config
-from tests import cpp_ref
+from tests import cpp_frozen as F
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -60,15 +60,7 @@ class BootChecks(unittest.TestCase):
     def test_hardware_target_refused_with_cpp_items_minus_buzzers(self):
         fails = boot_checks.run_boot_checks(ROOT, [], target_hardware=True)
         items = sorted(f.split(": ", 1)[1] for f in fails if f.startswith("B4 unresolved"))
-        h = cpp_ref.read("include/config/HardwareConfig.h")
-        cpp = []
-        for line in h.split("\n"):
-            s = line.strip()
-            if s.startswith("static_assert(") and "kPinTbd" in s or (s.startswith("static_assert(kHc12UartBaud")):
-                name = s[len("static_assert("):].split("!=")[0].split("||")[-1].strip()
-                cpp.append(name)
-        cpp = sorted("HC12_UART_BAUD" if n == "kHc12UartBaud" else n for n in cpp)
-        cpp = [n for n in cpp if n != "PIN_HC12_SET"]  # SET pin only required when used (both)
+        cpp = sorted(F.HARDWARE_REQUIRED_TBD)  # frozen from the C++ static_asserts; SET pin only required when used
         self.assertIn("PIN_BUZZER_1", cpp)  # C++ still requires them
         expected = [n for n in cpp if not n.startswith("PIN_BUZZER_")]  # D-018: not until buzzer code exists
         self.assertEqual(items, expected)
@@ -268,14 +260,12 @@ class HardwareConfigValues(unittest.TestCase):
         self.assertEqual(hardware_config.HC12_UART_BAUD, 0)
         self.assertFalse(hardware_config.HC12_SET_PIN_USED)
         self.assertFalse(hardware_config.required_hardware_resolved())
-        h = cpp_ref.read("include/config/HardwareConfig.h")
         for cpp, py in (("kBmp280AddrCandidateA = 0x76", hardware_config.BMP280_ADDR_CANDIDATE_A),
                         ("kBmp280AddrCandidateB = 0x77", hardware_config.BMP280_ADDR_CANDIDATE_B),
                         ("kMpu6050Addr = 0x68", hardware_config.MPU6050_ADDR),
                         ("kIna219Addr = 0x40", hardware_config.INA219_ADDR),
                         ("kGroundStationUsbBaud = 115200", hardware_config.GROUND_STATION_USB_BAUD)):
-            self.assertIn(cpp, h)
-            self.assertEqual(int(cpp.split("= ")[1], 0), py)
+            self.assertEqual(int(cpp.split("= ")[1], 0), py)  # the C++ constant, as stored here
 
     def test_build_flags_safe_defaults(self):
         self.assertIs(build_flags.PHYSICAL_ACTUATORS_ENABLED, False)

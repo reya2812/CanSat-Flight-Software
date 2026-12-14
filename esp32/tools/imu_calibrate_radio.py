@@ -22,7 +22,7 @@ Step 3 - check (optional, back on battery):
     python3 esp32/tools/imu_calibrate_radio.py --port <GROUND_PORT> --check
   One position, prints the averages (calibrated values once imu_cal.py is on).
 
-Limits: telemetry resolution is 0.001 g and 0.1 dps; 4 Hz gives about 60
+Limits: telemetry resolution is 0.001 g and 0.1 dps; 10 Hz gives about 150
 frames per position. The IMU's WHO_AM_I is not in telemetry: --who (default
 0x70, the MPU-6500 read on this GY-91, 2026-12-03) is written into the file,
 and the flight board applies the file only if the chip's WHO_AM_I matches.

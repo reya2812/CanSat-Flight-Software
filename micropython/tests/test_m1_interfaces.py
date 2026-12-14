@@ -2,7 +2,7 @@
 import unittest
 
 from cansat.hal import interfaces as I
-from tests import cpp_ref
+from tests import cpp_frozen as F
 
 CPP_TO_PY = {"IClock": "Clock", "IBarometer": "Barometer", "IImu": "Imu", "IPowerMonitor": "PowerMonitor",
              "IDigitalInputs": "DigitalInputs", "ISerialLink": "SerialLink", "ILogSink": "LogSink",
@@ -13,8 +13,7 @@ CPP_TO_PY = {"IClock": "Clock", "IBarometer": "Barometer", "IImu": "Imu", "IPowe
 
 class Interfaces(unittest.TestCase):
     def test_same_interface_set_as_cpp(self):
-        h = cpp_ref.read("lib/hal/HalInterfaces.h")
-        cpp = sorted(l.split()[1] for l in h.split("\n") if l.startswith("class I"))
+        cpp = sorted(F.HAL_INTERFACES)
         self.assertEqual(cpp, sorted(CPP_TO_PY))
         for py in CPP_TO_PY.values():
             self.assertTrue(hasattr(I, py), py)
