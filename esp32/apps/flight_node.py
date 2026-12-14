@@ -86,9 +86,25 @@ def _load_imu_cal():
     return cal, "loaded"
 
 
+def _boot_log(msg):
+    """Appends one line to boot_log.txt in internal flash (kept under ~4 KB). Never raises.
+    Lets a battery-powered start-up be read back later over USB: cat :boot_log.txt"""
+    try:
+        try:
+            if os.stat("boot_log.txt")[6] > 4096:
+                os.rename("boot_log.txt", "boot_log_old.txt")
+        except OSError:
+            pass
+        with open("boot_log.txt", "a") as f:
+            f.write("%d %s\n" % (ticks_ms(), msg))
+    except Exception:
+        pass
+
+
 def main():
     print("== CanSat FLIGHT node (bring-up telemetry over ESP-NOW; NOT flight-validated) ==")
     print("MicroPython %s" % (sys.version,))
+    _boot_log("---- boot, reset_cause=%r" % (getattr(machine, "reset_cause", lambda: None)(),))
     transport = None
     try:
         # radio up first (needed to read our MAC); nothing is sent before the identity check
@@ -99,8 +115,10 @@ def main():
         own, ground_mac = check_node_identity(ROLE_FLIGHT, BOARD_ROLE, transport.own_mac(), RC)
     except MacError as e:
         print("REFUSING TO START: %s" % e)
+        _boot_log("refused: %s" % e)
         return
     print("own MAC %s  ground MAC %s  channel %s" % (format_mac(own), format_mac(ground_mac), transport.channel()))
+    _boot_log("radio up")
 
     i2c = machine.I2C(FC.I2C_ID, scl=machine.Pin(FC.I2C_SCL), sda=machine.Pin(FC.I2C_SDA), freq=FC.I2C_FREQ_HZ)
     now = ticks_ms()
@@ -110,6 +128,7 @@ def main():
     if suite.imu.driver is not None:
         cal_msg = suite.imu.driver.cal_note if imu_cal is not None else cal_msg
     print("IMU calibration: %s" % cal_msg)
+    _boot_log("sensors: " + " ".join("%s=%s" % (ch.label, P.ST_NAMES[ch.status]) for ch in suite.channels()))
     for _ in range(4):                       # a few real samples before the pre-flight check
         sleep_ms(FC.SENSOR_PERIOD_MS)
         suite.sample(ticks_ms(), 0)
@@ -150,11 +169,16 @@ def main():
                       RC.LINK_DOWN_MS, RC.RECOVERY_INTERVAL_MS, RC.MAX_PENDING_ACKS, RC.MAX_RX_PER_POLL)
     node = FlightNode(suite, link, state, ticks_ms(), sd_status=sd.status, sd_logger=sd, csv_fn=csv_line)
     print("boot_id %04X; telemetry every %d ms. Ctrl-C to stop." % (boot_id, RC.TELEMETRY_PERIOD_MS))
+    _boot_log("boot_id %04X preflight %s sd=%s; loop starting" % (boot_id, "GO" if go else "NO-GO", sd.status))
     next_print = ticks_ms()
+    logged_running = False
     try:
         while True:
             now = ticks_ms()
             node.step(now)
+            if not logged_running and link.next_seq > 20:
+                logged_running = True
+                _boot_log("running: seq %d acked %d txfail %d" % (link.next_seq, link.stats.acked, link.stats.send_errors))
             if ticks_diff(now, next_print) >= 0:
                 next_print = ticks_add(now, FC.STATUS_PRINT_MS)
                 print(_status_line(node, now))

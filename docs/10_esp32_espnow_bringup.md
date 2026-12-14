@@ -101,7 +101,7 @@ Both boards get the same file. Both programs refuse to start while a MAC is unse
 | Setting | Value | Source |
 |---|---|---|
 | `ESPNOW_CHANNEL` | 1 | [BENCH DEFAULT]; both boards must match |
-| `TELEMETRY_PERIOD_MS` | 250 (4 Hz) | [PDR] slides 6/17/19; OD-030 open |
+| `TELEMETRY_PERIOD_MS` | 100 (10 Hz; 250 / 4 Hz until 2026-12-05) | [USER] D-029; PDR minimum 4 Hz (slides 6/17/19); OD-030 |
 | `ACK_TIMEOUT_MS` | 500 | [BENCH DEFAULT] |
 | `LINK_DOWN_MS` | 1000 | [PDR] slide 17 link-gap target |
 | `RECOVERY_INTERVAL_MS` | 2000 | [BENCH DEFAULT] |

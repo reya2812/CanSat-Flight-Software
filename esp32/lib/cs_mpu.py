@@ -81,9 +81,11 @@ class ImuReading:
 class MpuImu:
     kind = "imu"
 
-    def __init__(self, i2c, addr, cal=None):
+    def __init__(self, i2c, addr, cal=None, avg_n=1):
         self.i2c = i2c
         self.addr = addr
+        self.avg_n = max(1, int(avg_n))   # moving-average window (samples); 1 = raw
+        self._win = []                     # last valid samples: (ax, ay, az, gx, gy, gz, saturated)
         self.cal_given = cal          # validated dict from parse_cal(), or None
         self.cal = None               # active only after begin() confirms the same chip type
         self.cal_note = "none"
@@ -124,6 +126,7 @@ class MpuImu:
             else:
                 self.cal_note = ("IGNORED: made on WHO_AM_I 0x%02X, this chip is 0x%02X"
                                  % (self.cal_given["who_am_i"], self.who))
+        self._win = []
         self.status = P.ST_NOT_READY
         self.error = ""
         return True
@@ -143,6 +146,7 @@ class MpuImu:
         if all(v == 0 for v in raw) or all(v == -1 for v in raw):
             r.status = P.ST_IMPLAUSIBLE
             r.error = "data registers all %s (chip asleep/reset or bus fault)" % ("0" if raw[0] == 0 else "0xFFFF")
+            self._win = []                 # never average across a fault
             return r
         r.ax_g, r.ay_g, r.az_g = (raw[i] / self._acc_lsb for i in (0, 1, 2))
         r.gx_dps, r.gy_dps, r.gz_dps = (raw[i] / self._gyr_lsb for i in (4, 5, 6))
@@ -152,8 +156,20 @@ class MpuImu:
             b = c["gyro_bias_dps"]
             r.gx_dps, r.gy_dps, r.gz_dps = r.gx_dps - b[0], r.gy_dps - b[1], r.gz_dps - b[2]
         r.saturated = any(raw[i] in (32767, -32768) for i in (0, 1, 2))
+        if self.avg_n > 1:
+            self._smooth(r)
         sens, off = TEMP_COEFF[self.who]
         r.temp_c = raw[3] / sens + off
         r.temp_valid = P.IMU_T_MIN_C <= r.temp_c <= P.IMU_T_MAX_C
         r.valid = True
         return r
+
+    def _smooth(self, r):
+        """Moving average over the last avg_n valid samples (fewer just after start or a fault)."""
+        w = self._win
+        w.append((r.ax_g, r.ay_g, r.az_g, r.gx_dps, r.gy_dps, r.gz_dps, r.saturated))
+        if len(w) > self.avg_n:
+            w.pop(0)
+        n = len(w)
+        r.ax_g, r.ay_g, r.az_g, r.gx_dps, r.gy_dps, r.gz_dps = (sum(v[k] for v in w) / n for k in range(6))
+        r.saturated = any(v[6] for v in w)

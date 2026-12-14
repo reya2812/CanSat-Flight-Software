@@ -51,6 +51,12 @@ INA219_SHUNT_CONNECTED = True   # [USER 2026-12-03] wired. True only when the lo
 # ---- timing ----  [BENCH DEFAULT]
 SENSOR_PERIOD_MS = 50          # sensor sampling period (faster than telemetry, OD-042)
 SENSOR_RETRY_MS = 2000         # retry period for a sensor whose init failed
+# IMU moving-average filter [USER 2026-12-05 asked for a moving average; window length is a
+# BENCH DEFAULT]: accel and gyro are the mean of the last N valid samples (N x SENSOR_PERIOD_MS
+# = 200 ms). Smooths noise but also flattens short peaks (impact, chute jolt); 'saturated'
+# stays set while any sample in the window was at full scale. 1 = no filter.
+IMU_AVG_SAMPLES = 4
+
 STATUS_PRINT_MS = 2000         # flight-board serial status line period
 LOOP_SLEEP_MS = 5              # idle sleep per loop iteration
 

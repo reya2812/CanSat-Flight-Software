@@ -134,6 +134,62 @@ class Mpu(unittest.TestCase):
         self.assertTrue(r.saturated)
 
 
+class MpuMovingAverage(unittest.TestCase):
+    """Software moving average (flight_config.IMU_AVG_SAMPLES): no register writes involved."""
+
+    def setup(self, n):
+        regs = mpu_regs(who=0x70, accel=(0, 0, 16384), gyro=(0, 0, 0))
+        m = MpuImu(FakeI2C({0x68: regs}), 0x68, avg_n=n)
+        self.assertTrue(m.begin())
+        return m, regs
+
+    def test_window_of_one_is_raw(self):
+        m, regs = self.setup(1)
+        m.read(0)
+        set_mpu_raw(regs, (0, 0, 32768 // 2), 0, (1310, 0, 0))
+        r = m.read(50)
+        self.assertAlmostEqual(r.az_g, 1.0, places=3)
+        self.assertAlmostEqual(r.gx_dps, 10.0, places=3)
+
+    def test_mean_of_last_n_samples(self):
+        m, regs = self.setup(4)
+        for k, gx in enumerate((0, 131 * 4, 131 * 8, 131 * 12, 131 * 16)):   # 0, 4, 8, 12, 16 dps
+            set_mpu_raw(regs, (0, 0, 16384), 0, (gx, 0, 0))
+            r = m.read(k * 50)
+        self.assertAlmostEqual(r.gx_dps, (4 + 8 + 12 + 16) / 4.0, places=3)   # oldest sample dropped
+        self.assertAlmostEqual(r.az_g, 1.0, places=3)
+
+    def test_short_window_at_start(self):
+        m, regs = self.setup(4)
+        set_mpu_raw(regs, (0, 0, 16384), 0, (1310, 0, 0))
+        r = m.read(0)
+        self.assertAlmostEqual(r.gx_dps, 10.0, places=3)     # one sample: its own value, no zeros mixed in
+
+    def test_saturation_stays_set_while_in_window(self):
+        m, regs = self.setup(3)
+        set_mpu_raw(regs, (32767, 0, 0), 0, (0, 0, 0))
+        self.assertTrue(m.read(0).saturated)
+        set_mpu_raw(regs, (0, 0, 16384), 0, (0, 0, 0))
+        self.assertTrue(m.read(50).saturated)
+        self.assertTrue(m.read(100).saturated)
+        self.assertFalse(m.read(150).saturated)              # saturated sample has left the window
+
+    def test_fault_clears_window(self):
+        m, regs = self.setup(4)
+        set_mpu_raw(regs, (0, 0, 16384), 0, (1310 * 5, 0, 0))   # 50 dps
+        m.read(0)
+        set_mpu_raw(regs, (0, 0, 0), 0, (0, 0, 0))               # all-zero = implausible
+        self.assertFalse(m.read(50).valid)
+        set_mpu_raw(regs, (0, 0, 16384), 0, (0, 0, 0))
+        self.assertAlmostEqual(m.read(100).gx_dps, 0.0, places=3)  # old 50 dps not averaged in
+
+    def test_suite_passes_window_from_config(self):
+        cfg = flight_cfg()
+        cfg.IMU_AVG_SAMPLES = 4
+        s = SensorSuite(cfg).discover(FakeI2C({0x68: mpu_regs(who=0x70)}), 0)
+        self.assertEqual(s.imu.driver.avg_n, 4)
+
+
 class Ina219(unittest.TestCase):
     def test_never_writes_and_gated_by_default(self):
         i2c = FakeI2C({0x40: ina_regs()})

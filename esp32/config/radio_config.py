@@ -14,15 +14,18 @@
 # ROLES SWAPPED 2026-11-28 by the user: the board on Laptop A (MAC read with esptool
 # read-mac, ESP32-D0WD-V3 rev v3.1) is the flight board. Until then this MAC was GROUND.
 FLIGHT_MAC = "70:4b:ca:02:ce:30"   # CanSat flight computer
-# Until 2026-11-28 this MAC was FLIGHT (sensor/SD bench tests of 2026-11-24/25 ran on it).
-GROUND_MAC = "4c:c3:82:ec:c9:d8"   # ground station
+# GROUND BOARD REPLACED 2026-12-05 by the user (D-028): a third ESP32 DevKit, MAC read with
+# esptool read-mac. The previous ground board was 4c:c3:82:ec:c9:d8 (FLIGHT until 2026-11-28).
+GROUND_MAC = "8c:94:df:6b:fd:3c"   # ground station
 
 # Both boards must use the same Wi-Fi channel (1-13). [BENCH DEFAULT]
 # ESP-NOW with no access point uses whatever channel the radio is set to.
 ESPNOW_CHANNEL = 1
 
-# Telemetry period. [PDR] slides 6/17/19: 4 Hz target (OD-030 still open).
-TELEMETRY_PERIOD_MS = 250
+# Telemetry period. [USER 2026-12-05] 10 Hz (was 250 ms / 4 Hz, the [PDR] slides 6/17/19 minimum;
+# OD-030). Sensors are sampled every 50 ms (flight_config.SENSOR_PERIOD_MS), so each frame
+# carries fresh data.
+TELEMETRY_PERIOD_MS = 100
 
 # A telemetry frame with no ACK after this long counts as "ack missing". [BENCH DEFAULT]
 ACK_TIMEOUT_MS = 500

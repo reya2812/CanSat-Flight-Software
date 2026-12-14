@@ -163,24 +163,42 @@ class Station:
 
 
 # ---------------------------------------------------------------- sources
-def serial_reader(station, port, stop):
+def serial_reader(station, port, stop, retry_s=1.0):
+    """Reads TLM lines from the ground board. If the USB serial link drops (e.g. another
+    USB device is plugged/unplugged), it reopens the SAME port and carries on instead of
+    freezing; the page shows LOST meanwhile. Only the given port is ever opened."""
     import serial  # pyserial (installed with mpremote)
-    s = serial.Serial()
-    s.port, s.baudrate, s.timeout = port, 115200, 0.2
-    s.dtr = False      # never toggle reset/boot: the board keeps running
-    s.rts = False
-    s.open()
-    buf = b""
-    try:
-        while not stop.is_set():
-            buf += s.read(4096)
-            while b"\n" in buf:
-                raw, buf = buf.split(b"\n", 1)
-                row = GLG.parse_tlm(raw.decode("utf-8", "replace"))
-                if row is not None:
-                    station.add(row)
-    finally:
-        s.close()
+    dropouts = 0
+    was_up = True
+    while not stop.is_set():
+        s = serial.Serial()
+        s.port, s.baudrate, s.timeout = port, 115200, 0.2
+        s.dtr = False      # never toggle reset/boot: the board keeps running
+        s.rts = False
+        try:
+            s.open()
+            was_up = True
+            if dropouts:
+                print("ground board serial reconnected (%s), dropout #%d" % (port, dropouts), flush=True)
+            buf = b""
+            while not stop.is_set():
+                buf += s.read(4096)
+                while b"\n" in buf:
+                    raw, buf = buf.split(b"\n", 1)
+                    row = GLG.parse_tlm(raw.decode("utf-8", "replace"))
+                    if row is not None:
+                        station.add(row)
+        except (serial.SerialException, OSError) as e:
+            if was_up:              # report each dropout once, not every retry
+                dropouts += 1
+                print("ground board serial lost (%s): %s - retrying every %.0f s" % (port, e, retry_s), flush=True)
+            was_up = False
+            stop.wait(retry_s)
+        finally:
+            try:
+                s.close()
+            except Exception:
+                pass
 
 
 def demo_row(i, boot=0x2A7C):

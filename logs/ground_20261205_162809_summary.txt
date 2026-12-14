@@ -1,0 +1,15 @@
+Ground station log ground_20261205_162809.csv (/dev/cu.usbserial-1410, 4784 s)
+
+marker          dur_s  frames   lost    loss   rssi   min   max max_gap_s
+ALL             313.3    2844    286   9.14%  -77.8   -96   -38      4.06
+loss = gaps in the flight sequence numbers; rssi = dBm as heard by the ground; max_gap_s = longest time between two received frames
+
+events:
+  (none)
+
+last GO/NO-GO: NO-GO
+  link   NO   last frame 4345.5 s ago
+  imu    OK   OK
+  baro   OK   OK
+  power  OK   5.54 V 123.6 mA 685 mW
+  sd     OK   OK

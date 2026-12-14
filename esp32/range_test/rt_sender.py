@@ -14,7 +14,7 @@
 import time
 
 FLIGHT_MAC = "70:4b:ca:02:ce:30"
-GROUND_MAC = "4c:c3:82:ec:c9:d8"
+GROUND_MAC = "8c:94:df:6b:fd:3c"
 CHANNEL = 1
 PERIOD_MS = 100          # 10 packets per second
 PAYLOAD_LEN = 40
